@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frontend vs Backend Bugs: A Tester’s Field Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Literata:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F5F4;--card:#fff;--ink:#16212B;--mute:#566570;--line:#D3DADE;--fe:#2A5BD7;--be:#0B7A5E;--ix:#8B4CB8;--hd:'Bricolage Grotesque','Trebuchet MS',sans-serif;--bd:'Literata',Georgia,serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101A22;--card:#17232D;--ink:#E6ECEF;--mute:#9AA9B3;--line:#2A3945;--fe:#7EA1FF;--be:#4FD1A8;--ix:#C69BEB}}
+:root[data-theme="dark"]{--bg:#101A22;--card:#17232D;--ink:#E6ECEF;--mute:#9AA9B3;--line:#2A3945;--fe:#7EA1FF;--be:#4FD1A8;--ix:#C69BEB}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.65 var(--bd)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 1.25rem;display:grid;grid-template-columns:1fr;gap:3rem}
+@media(min-width:960px){.wrap{grid-template-columns:190px minmax(0,1fr)}}
+nav{display:none}
+@media(min-width:960px){nav{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 2rem);align-self:start;padding-top:2rem;font:600 .85rem/1.9 var(--hd)}nav a{display:block;color:var(--mute);text-decoration:none;padding-left:.7rem;border-left:2px solid var(--line)}nav a:hover,nav a:focus-visible{color:var(--ink);border-color:var(--ink);outline:none}}
+main{min-width:0;max-width:760px}
+h1,h2,h3{font-family:var(--hd);line-height:1.1;margin:0}
+h1{font-size:clamp(2.3rem,6vw,4rem);font-weight:800;letter-spacing:-.03em;margin-top:2.5rem}
+h2{font-size:1.75rem;font-weight:700;letter-spacing:-.02em;margin:4rem 0 1rem}
+h3{font-size:1.1rem;font-weight:700;margin:1.4rem 0 .3rem}
+p{margin:.6rem 0;max-width:68ch}
+.lede{font-size:1.2rem;color:var(--mute);max-width:56ch}
+.fe{color:var(--fe)}.be{color:var(--be)}.ix{color:var(--ix)}
+.tag{font:700 .8rem var(--hd);border:1.5px solid currentColor;border-radius:99px;padding:.05rem .6rem;white-space:nowrap}
+.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin:2rem 0 1rem}
+.stop{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:6px;padding:.7rem .6rem;font:600 .85rem/1.3 var(--hd);transition:opacity .25s,transform .25s}
+.stop small{display:block;font:400 .75rem/1.3 var(--bd);color:var(--mute);margin-top:.3rem}
+.stop.f{--c:var(--fe)}.stop.b{--c:var(--be)}.stop.a{--c:var(--ink)}
+.pipe[data-f] .stop{opacity:.3}
+.pipe[data-f="1"] .s1,.pipe[data-f="1"] .s2,.pipe[data-f="2"] .s3,.pipe[data-f="2"] .s4,.pipe[data-f="3"] .s5{opacity:1;transform:translateY(-4px)}
+@media(max-width:620px){.pipe{grid-template-columns:1fr}}
+.rules{display:grid;gap:.5rem}
+.rules button{all:unset;cursor:pointer;display:flex;gap:.8rem;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.7rem 1rem;font:500 1rem/1.4 var(--bd)}
+.rules button:focus-visible,summary:focus-visible,.chips button:focus-visible{outline:3px solid var(--fe);outline-offset:2px}
+.rules button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.rules .tag{min-width:5.2rem;text-align:center}
+.box{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.95rem;min-width:520px}
+th,td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+th{font:700 .85rem var(--hd);color:var(--mute)}
+tr:last-child td{border-bottom:0}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:1rem 0}
+ol.steps li{counter-increment:s;position:relative;padding:.1rem 0 1rem 3rem;border-left:2px solid var(--line);margin-left:1rem}
+ol.steps li::before{content:counter(s);position:absolute;left:-1rem;top:0;width:2rem;height:2rem;border-radius:50%;background:var(--ink);color:var(--bg);font:700 .9rem/2rem var(--hd);text-align:center}
+ol.steps b{font-family:var(--hd)}
+.chips{display:flex;gap:.4rem;margin:0 0 .8rem;flex-wrap:wrap}
+.chips button{font:700 .85rem var(--hd);cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:.3rem .9rem}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;margin:.5rem 0;padding:0 1rem}
+summary{cursor:pointer;padding:.8rem 0;font:600 1rem var(--hd)}
+details[open]{padding-bottom:.8rem}
+details p{margin:.4rem 0}
+blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:4px solid var(--ix);color:var(--mute)}
+.two{display:grid;gap:1rem}@media(min-width:620px){.two{grid-template-columns:1fr 1fr}}
+.col{border-top:5px solid var(--c);background:var(--card);border-radius:6px;padding:.2rem 1rem 1rem;border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+ul.plain{padding-left:1.2rem;margin:.5rem 0}ul.plain li{margin:.3rem 0}
+.chk{list-style:none;padding:0}.chk li{margin:.3rem 0}.chk label{display:flex;gap:.7rem;cursor:pointer;align-items:flex-start}.chk input{margin-top:.4rem;accent-color:var(--be);width:1.1rem;height:1.1rem}
+.chk input:checked+span{color:var(--mute);text-decoration:line-through}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:.6rem 0 1rem;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--be);transition:width .3s}
+footer{margin:4rem 0 2rem;color:var(--mute);font-size:.9rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<div class="wrap">
+<nav aria-label="Sections"><a href="#rule">The rule</a><a href="#workflow">Workflow</a><a href="#tools">Tools</a><a href="#codes">Status codes</a><a href="#symptoms">Symptoms</a><a href="#examples">Examples</a><a href="#gray">Contract bugs</a><a href="#report">Bug report</a><a href="#mistakes">Mistakes</a><a href="#check">Checklist</a><a href="#practice">Practice</a></nav>
+<main>
+<header id="rule">
+<h1>Frontend or backend? Follow the request.</h1>
+<p class="lede">A field guide for QA testers. Name the layer a bug lives in, prove it with evidence, and send it to the right developer the first time.</p>
+<div class="pipe" id="pipe" aria-label="Request path">
+<div class="stop f s1">Frontend builds the request<small>URL, method, headers, body</small></div>
+<div class="stop a s2">Request travels<small>The API is the boundary</small></div>
+<div class="stop b s3">Backend processes<small>Logic, rules, database</small></div>
+<div class="stop a s4">Response returns<small>Status code and body</small></div>
+<div class="stop f s5">Frontend renders<small>What the user sees</small></div>
+</div>
+<p>Pick a rule to see which part of the path it checks.</p>
+<div class="rules" id="rules">
+<button aria-pressed="false" data-f="1"><span class="tag fe">Frontend</span>The request is wrong.</button>
+<button aria-pressed="false" data-f="2"><span class="tag be">Backend</span>The request is correct but the response is wrong.</button>
+<button aria-pressed="false" data-f="3"><span class="tag fe">Frontend</span>The response is correct but the screen is wrong.</button>
+</div>
+<h3>Definitions</h3>
+<div class="two">
+<div class="col" style="--c:var(--fe)"><h3 class="fe">Frontend</h3><p>Runs in the browser or app: HTML, CSS, JavaScript, UI components, on-screen validation, rendering, and the code that calls the server.</p></div>
+<div class="col" style="--c:var(--be)"><h3 class="be">Backend</h3><p>Runs on the server: business logic, APIs, authentication and permissions, database queries, integrations, and the responses it sends.</p></div>
+</div>
+</header>
+
+<h2 id="workflow">Diagnose in nine steps</h2>
+<ol class="steps">
+<li><b>Reproduce it.</b> Note the browser, account, data, and exact actions.</li>
+<li><b>Open DevTools (F12), Network tab.</b> Clear the log, repeat the action, filter by Fetch/XHR.</li>
+<li><b>Was a request sent?</b> If not, suspect the frontend: button not wired, JavaScript error, or validation blocking the call.</li>
+<li><b>Inspect the request.</b> Check the URL, method, Authorization header, Content-Type, and body fields and types against the API docs. Anything wrong here is a frontend bug.</li>
+<li><b>Inspect the response.</b> 2xx with wrong data points to the backend. 5xx is almost always the backend. For 4xx, decide whether the request was truly invalid.</li>
+<li><b>Re-send it in Postman.</b> Same wrong result means the backend. Correct result means the frontend. This is your most reliable test.</li>
+<li><b>Check the Console.</b> Errors like <code>Cannot read properties of undefined</code> point to frontend JavaScript.</li>
+<li><b>Compare response and screen.</b> Right value in the response, wrong value displayed: frontend.</li>
+<li><b>Confirm with logs and the database</b> if you have access, to see what the server actually did.</li>
+</ol>
+
+<h2 id="tools">Tools</h2>
+<div class="box"><table><thead><tr><th>Tool</th><th>What it shows you</th></tr></thead><tbody id="tt"></tbody></table></div>
+
+<h2 id="codes">Status codes are clues, not proof</h2>
+<p>A 400 can come from either side. Always read the request and the response body.</p>
+<div class="box"><table><thead><tr><th>Code</th><th>Meaning</th><th>Usually points to</th></tr></thead><tbody id="ct"></tbody></table></div>
+
+<h2 id="symptoms">Symptom to layer</h2>
+<div class="chips" id="chips"><button aria-pressed="true" data-k="">All</button><button aria-pressed="false" data-k="Frontend">Frontend</button><button aria-pressed="false" data-k="Backend">Backend</button></div>
+<div class="box"><table><thead><tr><th>Symptom</th><th>Layer</th><th>Why</th></tr></thead><tbody id="st"></tbody></table></div>
+<h3>Visual-only bugs are almost always frontend</h3>
+<p>Wrong colors, spacing, or alignment; clipped text; hidden elements; broken responsive layout; hover and animation issues; typos in labels. For missing images, check the Network tab first: a 404 can be a wrong path or a missing file.</p>
+
+<h2 id="examples">Six worked examples</h2>
+<div id="ex"></div>
+
+<h2 id="gray">The gray area: contract mismatches</h2>
+<p>Sometimes each side is correct alone but they disagree: a field renamed from <code>userName</code> to <code>username</code>, <code>null</code> instead of <code>[]</code>, different date formats, a number sent where a string is expected.</p>
+<p>Compare the actual request and response with the API documentation (Swagger/OpenAPI). The side that breaks the documented contract has the bug. If the docs are missing or unclear, report a <span class="ix"><b>contract issue</b></span> and name both teams.</p>
+<h3>Ask in this order</h3>
+<ol class="steps"><li>Does the UI send a request when it should? No: check the Console (frontend).</li><li>Is the request correct per the docs? No: frontend.</li><li>Is the response correct for that request? No: backend. Confirm in Postman.</li><li>Does the screen show the correct response correctly? No: frontend.</li><li>Do both follow the docs but still disagree? Contract issue.</li></ol>
+
+<h2 id="report">Write a report that proves the layer</h2>
+<ul class="plain"><li><b>Title:</b> specific, like “Order total returns 250 instead of 300 for 3 items”.</li><li><b>Environment and preconditions:</b> browser, device, build, user role, test data.</li><li><b>Steps, expected result, actual result.</b></li><li><b>Evidence:</b> request (URL, method, headers, body), response (status and body), Network or Console screenshot, and whether Postman reproduces it.</li><li><b>Suspected layer</b> with a one-line reason, plus severity and priority.</li><li><b>Attachments:</b> screenshots, HAR file, cURL command, logs.</li></ul>
+<blockquote>Request: POST /api/orders with {"items": [1,2,3]}, status 500. Response: {"error": "NullPointerException"}. The same request in Postman returns the same 500. The bug is in the backend.</blockquote>
+<p>Say “suspected”. You supply the evidence; developers confirm the root cause.</p>
+
+<h2 id="mistakes">Ten mistakes to avoid</h2>
+<ul class="plain" id="mk"></ul>
+
+<h2 id="check">Checklist</h2>
+<div class="bar"><i id="pb"></i></div>
+<ul class="chk" id="ck"></ul>
+
+<h2>Summary</h2>
+<div class="box"><table><thead><tr><th>Finding</th><th>Verdict</th></tr></thead><tbody id="sm"></tbody></table></div>
+
+<h2 id="practice">Practice</h2>
+<p>Decide the layer, then open the answer.</p>
+<div id="pr"></div>
+<footer>Created for testing students. Evidence first, blame never.</footer>
+</main></div>
+<script>
+const L={Frontend:'fe',Backend:'be',Integration:'ix'};
+const tag=l=>`<span class="tag ${L[l]}">${l}</span>`;
+const rows=(id,a)=>document.getElementById(id).innerHTML=a.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+rows('tt',[['DevTools Network','Requests, responses, status codes, headers, timing'],['DevTools Console','JavaScript errors and warnings'],['DevTools Elements','HTML and CSS, hidden or overlapped elements'],['DevTools Application','Cookies, local storage, tokens'],['Postman','Send the same request without the UI'],['Backend logs and database','What the server received and saved']]);
+rows('ct',[['200','Success','Wrong data: backend. Right data, wrong UI: frontend'],['201 / 204','Created / no content','Success. Check saved data, and that the UI handles an empty body'],['400','Bad request','Often frontend sent bad data; could be a backend validation bug'],['401','Not authenticated','Token missing (frontend) or auth bug (backend)'],['403','Not allowed','Usually backend permissions'],['404','Not found','Wrong URL (frontend) or missing route or data (backend)'],['405','Method not allowed','Wrong method (frontend) or misconfigured route (backend)'],['409','Conflict, such as a duplicate','Usually a backend rule; check the request was valid'],['415','Unsupported media type','Frontend Content-Type header'],['422','Validation failed','Check whether the rule itself is right'],['500','Server error','Backend'],['502 / 503 / 504','Gateway, unavailable, timeout','Backend or infrastructure']]);
+const S=[['Button does nothing and no request appears','Frontend','Event handler or JavaScript issue'],['Layout broken or overlapping','Frontend','HTML and CSS'],['Works in Chrome, fails in Safari or Firefox','Frontend','Browser compatibility'],['Wrong only on mobile or small screens','Frontend','Responsive design'],['Red errors in the Console','Frontend','Script failure'],['Invalid input accepted on screen','Frontend','Client-side validation missing'],['Wrong date or currency format, API value correct','Frontend','Formatting logic'],['Request has wrong endpoint or missing fields','Frontend','Request built incorrectly'],['Spinner never stops though the response arrived','Frontend','Response handling'],['Request returns 500','Backend','Server error'],['Correct request returns wrong data','Backend','Business logic or query'],['Wrong calculation in the API response','Backend','Business logic'],['Data not saved or saved wrongly','Backend','Persistence logic'],['Postman can send invalid data that the API accepts','Backend','Server-side validation missing'],['User sees data they should not','Backend','Authorization'],['Very long waiting time on one call','Backend','Slow query or processing'],['Same wrong result in Postman and the UI','Backend','Frontend is not the cause'],['Wrong data for the wrong role or user','Backend','Permissions or filtering']];
+const drawS=k=>rows('st',S.filter(r=>!k||r[1]===k).map(r=>[r[0],tag(r[1]),r[2]]));drawS('');
+document.getElementById('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawS(b.dataset.k)};
+const rl=document.getElementById('rules'),pp=document.getElementById('pipe');
+rl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';[...rl.children].forEach(x=>x.setAttribute('aria-pressed','false'));if(on)pp.removeAttribute('data-f');else{b.setAttribute('aria-pressed','true');pp.dataset.f=b.dataset.f}};
+const det=(t,b)=>`<details><summary>${t}</summary>${b}</details>`;
+const E=[['Cart total is wrong (backend)','The response says <code>"total": 250</code> but the items add up to 300, and the screen shows 250. Postman returns the same wrong total.','Backend','calculation logic'],['Cart total is wrong (frontend)','The response says 300, which is correct, but the screen shows 30.','Frontend','display or formatting'],['Save button does nothing','No request appears in the Network tab, and the Console shows <code>Uncaught TypeError</code>.','Frontend','a JavaScript error stops the request'],['Cannot create a product','The UI sent <code>"price": "abc"</code> without validating it, and the server returned 400. The backend rejected it correctly. If it had accepted “abc”, that would be a second, backend bug.','Frontend','missing client-side validation'],['Server error creating an order','The request matches the docs exactly, the response is 500, and Postman gives the same 500.','Backend','server failure'],['Search returns no results','The request goes to <code>/products?name=laptop</code> but the API expects <code>?search=</code>.','Frontend','wrong query parameter name']];
+document.getElementById('ex').innerHTML=E.map(e=>det(e[0],`<p>${e[1]}</p><p>${tag(e[2])} ${e[3]}.</p>`)).join('');
+document.getElementById('mk').innerHTML=['Judging only from the screen. The cause is usually earlier.','Assuming 4xx is always frontend and 5xx always backend.','Skipping the Network tab.','Not retrying the request in Postman.','Ignoring the API documentation.','Testing only through the UI, which can hide missing backend validation.','Reporting without the request and response.','Forgetting the cache. Try a hard refresh or a private window.','Forgetting the environment: wrong server, expired token, missing test data.','Stopping at the first cause. One bug can have a cause on each side.'].map(x=>`<li>${x}</li>`).join('');
+const C=['Reproduced the bug and noted exact steps','Opened DevTools, Network tab, Fetch/XHR filter','Confirmed a request is sent','Checked URL, method, headers, and body against the docs','Checked status code and response body','Repeated the request in Postman','Checked the Console for errors','Compared the response with what is displayed','Tried another browser or device for visual issues','Checked logs or the database if available','Wrote the report with evidence and a suspected layer'];
+const ck=document.getElementById('ck');ck.innerHTML=C.map(c=>`<li><label><input type="checkbox"><span>${c}</span></label></li>`).join('');
+ck.onchange=()=>{document.getElementById('pb').style.width=100*ck.querySelectorAll(':checked').length/C.length+'%'};
+rows('sm',[['No request sent, or a JavaScript error',tag('Frontend')],['The request is wrong',tag('Frontend')],['Request right, response wrong',tag('Backend')],['Request and response right, screen wrong',tag('Frontend')],['5xx from a valid request',tag('Backend')],['Same problem in Postman',tag('Backend')],['Works in Postman, fails in the UI',tag('Frontend')],['Both follow their own logic but disagree',tag('Integration')]]);
+const P=[['Add to cart does nothing. The Network tab is empty and the Console shows a red error.','Frontend'],['You search for a customer and get the wrong one, though the request URL has the correct ID.','Backend'],['The profile page shows “undefined”, but the response has <code>"name": "Sara"</code>.','Frontend'],['Creating a user works in the UI, and an empty email in Postman also creates a user.','Backend: missing server-side validation'],['The layout breaks only in Safari on iPhone.','Frontend'],['Login returns 401 with correct credentials, and the request body has no password field.','Frontend: the request is incomplete'],['A list page takes 12 seconds; one API call waits 11.8 seconds.','Backend: slow processing or query'],['The API returns <code>first_name</code> but the UI expects <code>firstName</code>, so the name is blank.','Integration: check the docs to see which side must change']];
+document.getElementById('pr').innerHTML=P.map((p,i)=>det(`${i+1}. ${p[0].replace(/<[^>]+>/g,'')}`,`<p><b>${p[1]}</b></p>`)).join('');
+</script></body></html>
